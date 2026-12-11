@@ -1,0 +1,41 @@
+# Lista med källor för CyPulse 
+#
+# Varje [[feed]]-block motsvarar ett flöde från en källa.
+# Blocket blir till ett set av dictionaries i python
+# Ordningen av block avgör ordning i slut-outpu
+# Blocken kan hanteras utan att behöva röra python-koden
+
+# Val av källor i verision 1:
+# Fokus på omvräldsbevakning och system-perspektiv
+# Valt dessa då jag är mest intresserad av det
+# Plan är att kunna ställa in personliga intressen 
+# längre fram samt källor med mer tekniskt perspektiv. 
+
+# The record fokuserar på saker som reglering, 
+# nationsrelaterade insatser och större intrång.
+
+[[feeds]]
+name = "The Record"
+url = "https://therecord.media/feed"
+
+# Schneier täcker ämnen relaterade till 
+# systematiska problem och större koncept. 
+# Tex varför saker sker, vilka som tjänar på det, 
+# och vad som orsakar problem med säkerhet.
+
+[[feeds]]
+name = "Schneier on Security"
+url = "https://www.schneier.com/feed/atom/"
+
+# Fokuserar på samma områden som The Record
+
+[[feeds]]
+name = "CyberScoop"
+url = "https://cyberscoop.com/feed/"
+
+# Strategiskt perspektiv som kopplar ihop 
+# incidenter med större trender.
+
+[[feeds]]
+name = "Risky Business"
+url = "https://risky.biz/feeds/risky-business/"
