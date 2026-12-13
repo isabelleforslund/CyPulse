@@ -12,8 +12,10 @@ detail.
 
 ## Status
 
-Early development. Week 1: project setup and feed collection. No working code
-yet.
+Early development. Week 1 (project setup and feed collection) is done:
+CyberPulse reads the configured feeds, parses the articles, and prints a short
+summary per source. The configuration is validated and one failing feed does
+not stop the others.
 
 ## Requirements
 
@@ -31,8 +33,17 @@ pip install -r requirements.txt
 
 ## Usage
 
-Coming soon:
+Fetch all configured feeds and print a summary per source:
 
 ```bash
 python -m cypulse
+```
+
+## Development
+
+Run the test suite and the linter:
+
+```bash
+python -m pytest
+ruff check .
 ```
