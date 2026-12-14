@@ -1,9 +1,17 @@
+# Denna fil testar fetch_feed i feeds.py
+# Testerna görs utan tillgång till nätverk
+# -> låtsas att feedparser.parse returnerar ett svar
+
 from types import SimpleNamespace
-
+# Används för att skapa ett fejk-resultat
+# liknar det feedparser.parse normalt reurnerar
 from cypulse import feeds
-
+# Importerar modulen feeds
 
 def test_fetch_feed_normalizes_entries(monkeypatch) -> None:
+ # Kolla att fetch_feed normaliserar poster
+ # monkeypatch tillåter tilfälligt utbyte av något
+ # i detta fall feedparser.parse, vilket återställs automatiskt
     parsed = SimpleNamespace(
         entries=[
             {
