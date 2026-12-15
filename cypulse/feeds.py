@@ -1,7 +1,8 @@
 """Fetch and parse RSS/Atom feeds."""
 
 import feedparser
-# Hämtar verktyg som kan hämta och tolka RSS/Atom-flöden
+
+# feedparser hämtar och tolkar RSS/Atom-flöden.
 
 USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "

@@ -1,14 +1,14 @@
 """Command-line entry point for CyberPulse."""
 
 import sys
-# module giving with functions related to running python
-# examples in this file: stderr, stdout
-
 import tomllib
-# module to read TOML-files like config/feeds.toml
-
 from pathlib import Path
+
 from cypulse.feeds import fetch_feed
+
+# sys: functions related to the Python runtime (stderr/stdout used here).
+# tomllib: reads TOML files such as config/feeds.toml.
+# pathlib.Path: file paths.
 
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "feeds.toml"
 # Path from this directory to the config file
@@ -70,7 +70,7 @@ def main() -> None:
         try:
             articles = fetch_feed(feed["url"], source=feed["name"])
         # Tries to fetch and interpret feed block
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - keep going on any feed error
             print(f"{feed['name']:<22} error: {error}")
             print()
             continue
