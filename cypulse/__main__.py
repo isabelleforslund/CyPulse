@@ -1,75 +1,94 @@
 """Command-line entry point for CyberPulse."""
 
 import sys
-import tomllib
-from pathlib import Path
+# module giving with functions related to running python
+# examples in this file: stderr, stdout
 
+import tomllib
+# module to read TOML-files like config/feeds.toml
+
+from pathlib import Path
 from cypulse.feeds import fetch_feed
 
-# Points to the location of the config file as it is not in the same directory
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "feeds.toml"
-
+# Path from this directory to the config file
 
 class ConfigError(Exception):
-    """Raised when the feed configuration is missing or invalid."""
+    # Raised when the feed configuration is missing or invalid
 
-
-# Open toml in binary mode and parse the file into a python dict.
-# If something is wrong with the file we raise ConfigError with a
-# message that explains what needs to be fixed.
 def load_feeds(path: Path) -> list[dict]:
-    """Read and validate the list of feeds from a TOML file."""
+# Function to read the list of feeds from a TOML file
+# Returns a list of dicts
+
     try:
         with path.open("rb") as file:
             config = tomllib.load(file)
+    # Tries to read the config file feeds.toml
+    # Transforms content to python objects
+    # Objects are put in a dict called config
     except FileNotFoundError:
         raise ConfigError(f"config file not found: {path}") from None
     except tomllib.TOMLDecodeError as error:
         raise ConfigError(f"invalid TOML in {path}: {error}") from error
+    # Throws error if feeds.toml is missing or has invalid format
 
     feeds = config.get("feeds")
+    # creates list of feed blocks
     if not feeds:
         raise ConfigError(f"no [[feeds]] entries in {path}")
+    # Throws error if feed-key is missing
 
-    # Every feed needs a name for the summary and a URL to fetch.
     for feed in feeds:
+    # Walks through each feed block
         if "name" not in feed or "url" not in feed:
             raise ConfigError(f"feed is missing 'name' or 'url': {feed}")
-
+        # throws an error if a name or url key is missing
+        # lets user know which block it happens in
     return feeds
+    # Returns list if able to process all feeds without errors
 
-
-# Core orchestration function
 def main() -> None:
     """Fetch every configured feed and print a short summary."""
+    # Core orchestration funktion
     try:
         feeds = load_feeds(CONFIG_PATH)
+    # tries to set variable 'feeds' as output from load_feeds above
+    # uses the pre-defined config path as input
+
     except ConfigError as error:
         print(f"error: {error}", file=sys.stderr)
         raise SystemExit(1) from None
+    # if ConfigError throws an exception
+    # message prints to a file and exits the program
+    # exit code 1 - something went wrong
 
     print(f"Fetching {len(feeds)} feeds from {CONFIG_PATH.name}...\n")
-    # Loops through each feed dict, downloads and parses the feed
-    # returns a list of normalized articles title/link/published/summary
+    # prints a message about what is happening
     for feed in feeds:
+    # Loops through each feed block
         try:
-            articles = fetch_feed(feed["url"])
-        except Exception as error:  # noqa: BLE001 - keep going on any feed error
-            # One broken feed should not stop the others.
+            articles = fetch_feed(feed["url"], source=feed["name"])
+        # Tries to fetch and interpret feed block
+        except Exception as error:
             print(f"{feed['name']:<22} error: {error}")
             print()
             continue
+        # Throws an exception if something goes wrong
+        # moves to next block
 
         print(f"{feed['name']:<22} {len(articles):>3} articles")
-        # Prints a summary line per feed, new articles as "latest"
-        # If no new article a warning is printed
+        # Prints name of feed block and number of articles in block
         if articles:
             print(f"{'':22} latest: {articles[0]['title']}")
+        # if there's content in 'articles' the title is printed
         else:
             print(f"{'':22} warning: no articles found")
-
+        # message if no articles
         print()
 
 
 if __name__ == "__main__":
     main()
+
+# when starting cypulse as a program __name__ == __main__.py and main() runs
+# if someone imports the file main() does not run automatically

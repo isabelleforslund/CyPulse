@@ -2,14 +2,14 @@
 # läser in och kontrollerar config/feeds.toml
 
 from pathlib import Path
-# Path hjälper till vid arbete med sökvägar
 
 import pytest
-# pytest letar upp och kör tester baserat på namn på filer, funktioner, klasser
-# med tmp_path eller monkeypatch skapas färdiga objekt
 
 from cypulse.__main__ import ConfigError, load_feeds
-# importerar de funktioner vi vill testa
+
+# Path hjälper till vid arbete med sökvägar.
+# pytest används för att köra tester och för pytest.raises.
+# Vi importerar ConfigError och load_feeds för att testa config-inläsningen.
 
 def write_config(tmp_path: Path, text: str) -> Path:
 # Hjälpfunktion (ej test) som skapar tillfälliga filer med testdata

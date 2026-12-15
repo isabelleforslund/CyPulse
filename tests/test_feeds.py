@@ -1,12 +1,12 @@
-# Denna fil testar fetch_feed i feeds.py
-# Testerna görs utan tillgång till nätverk
-# -> låtsas att feedparser.parse returnerar ett svar
-
+""" Tests for fetch_feed using fake entries
+"""
 from types import SimpleNamespace
-# Används för att skapa ett fejk-resultat
-# liknar det feedparser.parse normalt reurnerar
+
 from cypulse import feeds
-# Importerar modulen feeds
+
+# SimpleNamespace används för att skapa ett fejk-resultat som liknar det
+# feedparser.parse normalt returnerar.
+# Vi importerar hela modulen feeds så vi kan byta ut feeds.feedparser.parse i testet.
 
 def test_fetch_feed_normalizes_entries(monkeypatch) -> None:
  # Kolla att fetch_feed normaliserar poster
@@ -42,17 +42,19 @@ def test_fetch_feed_normalizes_entries(monkeypatch) -> None:
     monkeypatch.setattr(feeds.feedparser, "parse", fake_parse)
     # Byter ut feedparser.parse mot vår egen funktion
 
-    assert feeds.fetch_feed("https://example.com/feed") == [
+    assert feeds.fetch_feed("https://example.com/feed", source="Example") == [
     # Anropa fetch_feed som anropar fake_parse
         {
             "title": "A title",
             "link": "https://example.com/article",
             "published": "Mon, 01 Jan 2026",
             "summary": "A summary",
+            "source": "Example",
         },
-        {"title": "Untitled", "link": "", "published": "", "summary": ""},
+        {"title": "Untitled", "link": "", "published": "", "summary": "", "source": "Example"},
     ]
         # Första posten behåller sina värden. Andra posten var tom -> standardvärden
+        # source sätts till feedens namn så vi vet var artikeln kommer från
 
 def test_fetch_feed_with_no_entries(monkeypatch) -> None:
 #  Likt förra testet men stället för fake_parse används en lambda
