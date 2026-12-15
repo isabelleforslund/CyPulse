@@ -14,7 +14,8 @@ CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "feeds.toml"
 # Path from this directory to the config file
 
 class ConfigError(Exception):
-    # Raised when the feed configuration is missing or invalid
+    """Raised when the feed configuration is missing or invalid."""
+
 
 def load_feeds(path: Path) -> list[dict]:
 # Function to read the list of feeds from a TOML file
