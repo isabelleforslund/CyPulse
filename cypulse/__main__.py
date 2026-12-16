@@ -50,7 +50,7 @@ def load_feeds(path: Path) -> list[dict]:
 
 def main() -> None:
     """Fetch every configured feed and print a short summary."""
-    # Core orchestration funktion
+    # Core orchestration function
     try:
         feeds = load_feeds(CONFIG_PATH)
     # tries to set variable 'feeds' as output from load_feeds above
@@ -94,8 +94,12 @@ def main() -> None:
             link = article["link"] or "(no url)"
             # Same as above but for URL
 
+            published = article["published"] or "(no published date)"
+            # Same pattern for the published date
+
             print(f"{'':22} - [{article['source']}] {article['title']}")
             print(f"{'':24} URL: {link}")
+            print(f"{'':24} Published: {published}")
             print(f"{'':24} Summary: {summary}")
             # Prints the information about the article
         print()

@@ -1,5 +1,5 @@
-# Den här filen testar load_feeds i __main__.py som
-# läser in och kontrollerar config/feeds.toml
+# This file tests load_feeds in __main__.py, which
+# reads and validates config/feeds.toml
 
 from pathlib import Path
 
@@ -7,79 +7,81 @@ import pytest
 
 from cypulse.__main__ import ConfigError, load_feeds, main
 
-# Path hjälper till vid arbete med sökvägar.
-# pytest används för att köra tester och för pytest.raises.
-# Vi importerar ConfigError och load_feeds för att testa config-inläsningen.
+# Path helps with file paths.
+# pytest runs the tests and provides pytest.raises.
+# We import ConfigError and load_feeds to test config loading.
 
 def write_config(tmp_path: Path, text: str) -> Path:
-# Hjälpfunktion (ej test) som skapar tillfälliga filer med testdata
+# Helper function (not a test) that creates temporary files with test data
     path = tmp_path / "feeds.toml"
-    #Bygger tillfällig fil-sökväg och lägger till filnamn "feeds.toml"
+    # Build a temporary file path and append the filename "feeds.toml"
 
     path.write_text(text, encoding="utf-8")
-    # Skapar filen och skriver in text. Anger textkodning UTF-8.
+    # Create the file and write the text, specifying UTF-8 encoding.
 
     return path
-    # Returnerar sökvägen till filen
+    # Return the path to the file
 
 def test_load_feeds_returns_entries(tmp_path: Path) -> None:
-# Verifiera att giltig fil returnerar förväntat resultat
+# Verify that a valid file returns the expected result
     path = write_config(
         tmp_path,
         '[[feeds]]\nname = "A"\nurl = "https://a.example/feed"\n',
     )
-    # Skapar tillfällig toml-fil med testdata
+    # Create a temporary TOML file with test data
 
     assert load_feeds(path) == [{"name": "A", "url": "https://a.example/feed"}]
-    # Kör funktionen load_feeds och jämför med förväntat resultat
-    # om load_feeds returnerar ett fel -> testet rött
+    # Call load_feeds and compare with the expected result
+    # if load_feeds returns an error -> the test fails
 
 
 def test_missing_file_raises_config_error(tmp_path: Path) -> None:
-# Verifiera att ConfigError kastas om fil saknas
+# Verify that ConfigError is raised when the file is missing
 
     with pytest.raises(ConfigError, match="not found"):
-    # Koden i detta block förväntas kasta ConfigError och matcha texten "not found"
-    # Om annat svar -> testet rött
+    # The code in this block is expected to raise ConfigError matching "not found"
+    # Any other result -> the test fails
         load_feeds(tmp_path / "missing.toml")
-        # Pekar mot en fil som inte existerar
+        # Point to a file that does not exist
 
 def test_invalid_toml_raises_config_error(tmp_path: Path) -> None:
-# Verifiera ConfigError vid ogiltig TOML-fil
+# Verify ConfigError for an invalid TOML file
 
     path = write_config(tmp_path, "this is not valid toml")
-    # Skapar fil med rätt namn men utan giltig TOML
+    # Create a file with the right name but invalid TOML
     with pytest.raises(ConfigError, match="invalid TOML"):
         load_feeds(path)
-    # Förväntar att inläsning av fil misslyckas och kastar ConfigError
-    # med text "invalid TOML". Om inte -> testet rött
+    # Expect loading to fail and raise ConfigError
+    # with text "invalid TOML". Otherwise -> the test fails
 
 
 def test_missing_feeds_key_raises_config_error(tmp_path: Path) -> None:
-# Verifierar ConfigError vid fel nyckel
+# Verify ConfigError for a wrong key
 
     path = write_config(tmp_path, 'other = "value"\n')
-    # Skapar giltig fil med "other" istället för "feeds"
+    # Create a valid file with "other" instead of "feeds"
 
     with pytest.raises(ConfigError, match=r"no \[\[feeds\]\]"):
         load_feeds(path)
-    # Förväntar ConfigError och "no [[feeds]]"
-    # Annars test rött
+    # Expect ConfigError with "no [[feeds]]"
+    # Otherwise the test fails
 
 def test_feed_without_url_raises_config_error(tmp_path: Path) -> None:
-# Veriferar ConfigError vid saknad URL
+# Verify ConfigError for a missing URL
     path = write_config(tmp_path, '[[feeds]]\nname = "A"\n')
-    # Skapar giltig fil utan URL i feeds-blocket
+    # Create a valid file without a URL in the feeds block
     with pytest.raises(ConfigError, match="missing 'name' or 'url'"):
         load_feeds(path)
-    # Förväntar ConfigError och "missing or "
-    # Om inte -> testet rött
+    # Expect ConfigError with "missing or "
+    # Otherwise -> the test fails
 
 
 def test_main_prints_article_fields(monkeypatch, capsys, tmp_path: Path) -> None:
-    # Verifierar att main() skriver ut titel, URL, källa och sammanfattning.
+    # Verify that main() prints title, URL, source, published date, and summary.
+
     config = tmp_path / "feeds.toml"
     config.write_text('[[feeds]]\nname = "A"\nurl = "https://a.example/feed"\n', encoding="utf-8")
+    # Creates a temporary config file
 
     def fake_fetch_feed(url, source=""):
         assert url == "https://a.example/feed"
@@ -100,15 +102,20 @@ def test_main_prints_article_fields(monkeypatch, capsys, tmp_path: Path) -> None
                 "source": source,
             },
         ]
-
+        # Two articles: one normal and one with no summary
     monkeypatch.setattr("cypulse.__main__.CONFIG_PATH", config)
     monkeypatch.setattr("cypulse.__main__.fetch_feed", fake_fetch_feed)
+    # Temporary changes CONFIG_PATH and fetch_feed so they use the test data
 
     main()
 
     out = capsys.readouterr().out
+    # Captures everything printed with print() to the terminal
     assert "A title" in out
     assert "https://example.com/article" in out
     assert "A summary" in out
     assert "[A]" in out
     assert "(no summary)" in out
+    assert "2026-01-01" in out
+    assert "(no published date)" in out
+    # Checks that the values have been set as expected
