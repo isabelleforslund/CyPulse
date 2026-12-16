@@ -79,12 +79,16 @@ def main() -> None:
 
         print(f"{feed['name']:<22} {len(articles):>3} articles")
         # Prints name of feed block and number of articles in block
-        if articles:
-            print(f"{'':22} latest: {articles[0]['title']}")
-        # if there's content in 'articles' the title is printed
-        else:
+        if not articles:
             print(f"{'':22} warning: no articles found")
-        # message if no articles
+            print()
+            continue
+
+        for article in articles:
+            summary = article["summary"] or "(no summary)"
+            print(f"{'':22} - [{article['source']}] {article['title']}")
+            print(f"{'':24} URL: {article['link'] or '(no url)'}")
+            print(f"{'':24} Summary: {summary}")
         print()
 
 

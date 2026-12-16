@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from cypulse.__main__ import ConfigError, load_feeds
+from cypulse.__main__ import ConfigError, load_feeds, main
 
 # Path hjälper till vid arbete med sökvägar.
 # pytest används för att köra tester och för pytest.raises.
@@ -74,3 +74,41 @@ def test_feed_without_url_raises_config_error(tmp_path: Path) -> None:
         load_feeds(path)
     # Förväntar ConfigError och "missing or "
     # Om inte -> testet rött
+
+
+def test_main_prints_article_fields(monkeypatch, capsys, tmp_path: Path) -> None:
+    # Verifierar att main() skriver ut titel, URL, källa och sammanfattning.
+    config = tmp_path / "feeds.toml"
+    config.write_text('[[feeds]]\nname = "A"\nurl = "https://a.example/feed"\n', encoding="utf-8")
+
+    def fake_fetch_feed(url, source=""):
+        assert url == "https://a.example/feed"
+        assert source == "A"
+        return [
+            {
+                "title": "A title",
+                "link": "https://example.com/article",
+                "published": "2026-01-01",
+                "summary": "A summary",
+                "source": source,
+            },
+            {
+                "title": "No summary title",
+                "link": "https://example.com/no-summary",
+                "published": "",
+                "summary": "",
+                "source": source,
+            },
+        ]
+
+    monkeypatch.setattr("cypulse.__main__.CONFIG_PATH", config)
+    monkeypatch.setattr("cypulse.__main__.fetch_feed", fake_fetch_feed)
+
+    main()
+
+    out = capsys.readouterr().out
+    assert "A title" in out
+    assert "https://example.com/article" in out
+    assert "A summary" in out
+    assert "[A]" in out
+    assert "(no summary)" in out
