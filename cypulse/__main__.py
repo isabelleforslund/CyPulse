@@ -50,7 +50,7 @@ def load_feeds(path: Path) -> list[dict]:
 
 def main() -> None:
     """Fetch every configured feed and print a short summary."""
-    # Core orchestration funktion
+    # Core orchestration function
     try:
         feeds = load_feeds(CONFIG_PATH)
     # tries to set variable 'feeds' as output from load_feeds above
@@ -64,7 +64,7 @@ def main() -> None:
     # exit code 1 - something went wrong
 
     print(f"Fetching {len(feeds)} feeds from {CONFIG_PATH.name}...\n")
-    # prints a message about what is happening
+    # prints a message to terminal about what is being worked on
     for feed in feeds:
     # Loops through each feed block
         try:
@@ -79,13 +79,31 @@ def main() -> None:
 
         print(f"{feed['name']:<22} {len(articles):>3} articles")
         # Prints name of feed block and number of articles in block
-        if articles:
-            print(f"{'':22} latest: {articles[0]['title']}")
-        # if there's content in 'articles' the title is printed
-        else:
+        if not articles:
             print(f"{'':22} warning: no articles found")
-        # message if no articles
-        print()
+            print()
+            continue
+        # If articles[] is empty a warning is printed
+        # then moves on to the next block
+
+        for article in articles:
+            summary = article["summary"] or "(no summary)"
+            # Creates variable with a summary string
+            # if there's no summary it sets to default value
+
+            link = article["link"] or "(no url)"
+            # Same as above but for URL
+
+            published = article["published"] or "(no published date)"
+            # Same pattern for the published date
+
+            print(f"{'':22} - [{article['source']}] {article['title']}")
+            print(f"{'':24} URL: {link}")
+            print(f"{'':24} Published: {published}")
+            print(f"{'':24} Summary: {summary}")
+            # Prints the information about the article
+            # Add a blank line between articles for readability
+            print()
 
 
 if __name__ == "__main__":
