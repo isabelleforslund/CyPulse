@@ -102,7 +102,9 @@ def main() -> None:
             print(f"{'':24} Published: {published}")
             print(f"{'':24} Summary: {summary}")
             # Prints the information about the article
-        print()
+            # Add a blank line between articles for readability
+            print()
+
 
 if __name__ == "__main__":
     main()
