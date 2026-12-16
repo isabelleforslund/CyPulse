@@ -73,3 +73,9 @@ git push -u origin docs/pr-rutin
 ```
 
 Öppna sen PR mot `main` och be om review.
+
+## Verifieringslogg
+
+- Första testet (09:36): direktpush till `main` gick igenom. Orsak: ruleset `peer-rewiev-rules` hade `enforcement: disabled`.
+- Åtgärd (09:39): Enforcement status ändrades till **Active**.
+- Andra testet: direktpush ska nu avvisas av regeln. Resultatet förs in här efter testet.
