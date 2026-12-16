@@ -8,7 +8,7 @@ from cypulse.feeds import fetch_feed
 
 # sys: functions related to the Python runtime (stderr/stdout used here).
 # tomllib: reads TOML files such as config/feeds.toml.
-# pathlib.Path: file paths.
+# pathlib.Path: helps with file paths.
 
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "feeds.toml"
 # Path from this directory to the config file
