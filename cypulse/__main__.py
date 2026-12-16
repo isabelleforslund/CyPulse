@@ -64,7 +64,7 @@ def main() -> None:
     # exit code 1 - something went wrong
 
     print(f"Fetching {len(feeds)} feeds from {CONFIG_PATH.name}...\n")
-    # prints a message about what is happening
+    # prints a message to terminal about what is being worked on
     for feed in feeds:
     # Loops through each feed block
         try:
@@ -83,14 +83,22 @@ def main() -> None:
             print(f"{'':22} warning: no articles found")
             print()
             continue
+        # If articles[] is empty a warning is printed
+        # then moves on to the next block
 
         for article in articles:
             summary = article["summary"] or "(no summary)"
-            print(f"{'':22} - [{article['source']}] {article['title']}")
-            print(f"{'':24} URL: {article['link'] or '(no url)'}")
-            print(f"{'':24} Summary: {summary}")
-        print()
+            # Creates variable with a summary string
+            # if there's no summary it sets to default value
 
+            link = article["link"] or "(no url)"
+            # Same as above but for URL
+
+            print(f"{'':22} - [{article['source']}] {article['title']}")
+            print(f"{'':24} URL: {link}")
+            print(f"{'':24} Summary: {summary}")
+            # Prints the information about the article
+        print()
 
 if __name__ == "__main__":
     main()
