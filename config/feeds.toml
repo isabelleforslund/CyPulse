@@ -39,3 +39,17 @@ url = "https://cyberscoop.com/feed/"
 [[feeds]]
 name = "Risky Business"
 url = "https://risky.biz/feeds/risky-business/"
+
+# CISA advisories ger myndighetsperspektiv på sårbarheter,
+# KEV-katalog och aktiva hot med operativ relevans.
+
+[[feeds]]
+name = "CISA Cybersecurity Advisories"
+url = "https://www.cisa.gov/cybersecurity-advisories/all.xml"
+
+# DFIR Report ger tekniska incidentgenomgångar från verkliga
+# intrång med fokus på TTP:er och forensik.
+
+[[feeds]]
+name = "The DFIR Report"
+url = "https://thedfirreport.com/feed/"
