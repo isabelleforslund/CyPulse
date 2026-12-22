@@ -107,7 +107,7 @@ def test_main_prints_article_fields(monkeypatch, capsys, tmp_path: Path) -> None
     monkeypatch.setattr("cypulse.__main__.fetch_feed", fake_fetch_feed)
     # Temporary changes CONFIG_PATH and fetch_feed so they use the test data
 
-    main()
+    main(["--limit", "10"])
 
     out = capsys.readouterr().out
     # Captures everything printed with print() to the terminal
@@ -118,4 +118,47 @@ def test_main_prints_article_fields(monkeypatch, capsys, tmp_path: Path) -> None
     assert "(no summary)" in out
     assert "2026-01-01" in out
     assert "(no published date)" in out
+    assert "(showing 2 of 2)" in out
     # Checks that the values have been set as expected
+
+
+def test_main_limits_articles_and_shows_hidden_count(monkeypatch, capsys, tmp_path: Path) -> None:
+    # Verify that --limit caps printed articles and reports hidden count.
+
+    config = tmp_path / "feeds.toml"
+    config.write_text('[[feeds]]\nname = "A"\nurl = "https://a.example/feed"\n', encoding="utf-8")
+
+    def fake_fetch_feed(url, source=""):
+        return [
+            {
+                "title": f"Item {number}",
+                "link": f"https://example.com/{number}",
+                "published": "2026-01-01",
+                "summary": f"Summary {number}",
+                "source": source,
+            }
+            for number in range(1, 4)
+        ]
+
+    monkeypatch.setattr("cypulse.__main__.CONFIG_PATH", config)
+    monkeypatch.setattr("cypulse.__main__.fetch_feed", fake_fetch_feed)
+
+    main(["--limit", "2"])
+
+    out = capsys.readouterr().out
+    assert "3 articles (showing 2 of 3)" in out
+    assert "[A] Item 1" in out
+    assert "[A] Item 2" in out
+    assert "[A] Item 3" not in out
+    assert "... 1 more not shown (use --limit to change)" in out
+
+
+def test_parse_args_rejects_negative_limit(capsys) -> None:
+    # Verify that a negative --limit gives a clear CLI error.
+
+    with pytest.raises(SystemExit) as exc_info:
+        main(["--limit", "-1"])
+
+    assert exc_info.value.code == 2
+    captured = capsys.readouterr()
+    assert "--limit must be 0 or greater" in captured.err
