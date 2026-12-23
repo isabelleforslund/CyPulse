@@ -28,10 +28,14 @@ briefing is still planned (see [Output and reports](#output-and-reports)).
 
 ## Setup
 
-The virtual environment is already present in `.venv/`:
+Create and activate a virtual environment, then install dependencies. The
+`.venv/` directory is local (it is gitignored) and is not included in the
+repository, so create it after cloning:
 
 ```bash
-source .venv/bin/activate
+python -m venv .venv
+source .venv/bin/activate        # macOS/Linux
+# .venv\Scripts\activate         # Windows
 pip install -r requirements.txt
 ```
 
