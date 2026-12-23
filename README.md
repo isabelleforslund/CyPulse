@@ -28,14 +28,42 @@ briefing is still planned (see [Output and reports](#output-and-reports)).
 
 ## Setup
 
-Create and activate a virtual environment, then install dependencies. The
-`.venv/` directory is local (it is gitignored) and is not included in the
-repository, so create it after cloning:
+Follow these steps after cloning the repository.
+
+### 1. Requirements
+
+- Python 3.11+ installed. Check with:
+  ```bash
+  python --version
+  ```
+  (Use `python3` if your system uses that name.)
+- The built-in `venv` module. It is included with standard Python installs. On
+  some Linux distributions you may need to install it separately, for example:
+  ```bash
+  sudo apt install python3-venv
+  ```
+
+### 2. Create the virtual environment
+
+From the repository root, create a local `.venv/` directory (gitignored, not
+included in the repository):
 
 ```bash
 python -m venv .venv
+```
+
+### 3. Activate the virtual environment and install dependencies
+
+Activate `.venv/`:
+
+```bash
 source .venv/bin/activate        # macOS/Linux
-# .venv\Scripts\activate         # Windows
+.venv\Scripts\activate           # Windows (Command Prompt)
+```
+
+Then install dependencies:
+
+```bash
 pip install -r requirements.txt
 ```
 
