@@ -20,6 +20,18 @@ def fetch_feed(url: str, source: str = "") -> list[dict]:
     # skickar med vår egna user agent
     # resultatet sparas i objektet parsed varav parsed.entries används nedan
 
+    status = getattr(parsed, "status", None)
+    # HTTP-status om feedparser fick ett svar (kan saknas vid t.ex. nätverksfel).
+    if not parsed.entries:
+        if getattr(parsed, "bozo", False):
+            reason = getattr(parsed, "bozo_exception", "unknown parse error")
+            raise RuntimeError(f"could not fetch or parse feed ({reason})")
+        # bozo + inga entries = hämtning/parsning misslyckades -> tydligt fel.
+        if isinstance(status, int) and status >= 400:
+            raise RuntimeError(f"could not fetch or parse feed (HTTP {status})")
+        # HTTP-fel utan entries behandlas också som misslyckad hämtning.
+    # En giltig feed som faktiskt har 0 artiklar returnerar en tom lista.
+
     # Går igenom varje artikel i parsed.entries och lägger till
     # information i en dict
     # Om byta parser ändras det bara här
