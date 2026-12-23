@@ -133,3 +133,19 @@ Run the test suite and the linter:
 python -m pytest
 ruff check .
 ```
+
+## Security checks (GitHub Actions)
+
+Pull requests trigger the workflow `.github/workflows/security-checks.yml`
+("Security checks") with three separate security checks:
+
+1. **Dependency audit (pip-audit)** — scans `requirements.txt` for known
+   vulnerabilities in third-party dependencies.
+2. **SAST (Bandit)** — static security analysis of the project code in
+   `cypulse/`.
+3. **Secret scan (Gitleaks)** — scans the repository/history for leaked
+   secrets or tokens.
+
+Each check runs as its own job and fails (red) on findings. Run history
+(passed/failed) is visible in the repository under **GitHub → Actions →
+Security checks** and on each pull request's **Checks** tab.
