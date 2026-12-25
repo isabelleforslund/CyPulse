@@ -1,11 +1,12 @@
 # This file tests load_feeds in __main__.py, which
 # reads and validates config/feeds.toml
 
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
-from cypulse.__main__ import ConfigError, load_feeds, main
+from cypulse.__main__ import ConfigError, filter_by_age, load_feeds, main
 
 # Path helps with file paths.
 # pytest runs the tests and provides pytest.raises.
@@ -143,7 +144,7 @@ def test_main_limits_articles_and_shows_hidden_count(monkeypatch, capsys, tmp_pa
     monkeypatch.setattr("cypulse.__main__.CONFIG_PATH", config)
     monkeypatch.setattr("cypulse.__main__.fetch_feed", fake_fetch_feed)
 
-    main(["--limit", "2"])
+    main(["--limit", "2", "--max-age-days", "0"])
 
     out = capsys.readouterr().out
     assert "3 articles (showing 2 of 3)" in out
@@ -162,3 +163,103 @@ def test_parse_args_rejects_negative_limit(capsys) -> None:
     assert exc_info.value.code == 2
     captured = capsys.readouterr()
     assert "--limit must be 0 or greater" in captured.err
+
+
+NOW = datetime(2026, 12, 25, 12, 0, tzinfo=UTC)
+# Fixed UTC time so age-filter tests never depend on the real clock.
+
+
+def article(title: str, age_days: int | None) -> dict:
+    # Build a normalized article dict with a UTC published_dt (or None).
+    published_dt = None if age_days is None else NOW - timedelta(days=age_days)
+    return {
+        "title": title,
+        "link": f"https://example.com/{title}",
+        "published": "2026-12-20",
+        "summary": f"Summary {title}",
+        "source": "A",
+        "published_dt": published_dt,
+    }
+
+
+def test_filter_by_age_includes_cutoff_and_treats_naive_as_utc() -> None:
+    # Boundary is inclusive; naive datetimes are interpreted as UTC.
+    cutoff = NOW - timedelta(days=7)
+    articles = [article("At cutoff", 7), article("Just older", 8), article("Unknown", None)]
+    articles.append({**article("Naive", 1), "published_dt": cutoff.replace(tzinfo=None)})
+
+    passing, within, unknown, older_hidden = filter_by_age(articles, 7, now=NOW)
+
+    assert [item["title"] for item in passing] == ["At cutoff", "Unknown", "Naive"]
+    assert (within, unknown, older_hidden) == (2, 1, 1)
+
+
+def test_main_filters_age_before_limit(monkeypatch, capsys, tmp_path: Path) -> None:
+    # Age filter runs first; --limit then caps only the passing articles.
+    config = tmp_path / "feeds.toml"
+    config.write_text('[[feeds]]\nname = "A"\nurl = "https://a.example/feed"\n', encoding="utf-8")
+    fake_articles = [
+        article("Within 1", 1),
+        article("Older 1", 10),
+        article("Within 2", 2),
+        article("Unknown date", None),
+        article("Within 3", 3),
+        article("Older 2", 20),
+    ]
+    monkeypatch.setattr("cypulse.__main__.CONFIG_PATH", config)
+    monkeypatch.setattr("cypulse.__main__.fetch_feed", lambda *args, **kwargs: fake_articles)
+
+    main(["--limit", "2"], now=NOW)
+
+    out = capsys.readouterr().out
+    assert "6 articles: 3 within 7 days, 1 unknown date, 2 older hidden (showing 2 of 4)" in out
+    assert "[A] Within 1" in out
+    assert "[A] Within 2" in out
+    assert "[A] Within 3" not in out
+    assert "[A] Older 1" not in out
+    assert "[A] Older 2" not in out
+    assert "[A] Unknown date" not in out
+    assert "... 2 more not shown (use --limit to change)" in out
+
+
+def test_main_shows_unknown_date_when_nothing_within_window(monkeypatch, capsys, tmp_path: Path) -> None:
+    # A low-frequency feed can have unknown dates but nothing inside the window.
+    config = tmp_path / "feeds.toml"
+    config.write_text('[[feeds]]\nname = "A"\nurl = "https://a.example/feed"\n', encoding="utf-8")
+    fake_articles = [article("Unknown date", None)] + [
+        article(f"Older {number}", 10 + number) for number in range(1, 5)
+    ]
+    monkeypatch.setattr("cypulse.__main__.CONFIG_PATH", config)
+    monkeypatch.setattr("cypulse.__main__.fetch_feed", lambda *args, **kwargs: fake_articles)
+
+    main([], now=NOW)
+
+    out = capsys.readouterr().out
+    assert "5 articles: 0 within 7 days, 1 unknown date, 4 older hidden (showing 1 of 1)" in out
+    assert "[A] Unknown date" in out
+
+
+def test_main_omits_unknown_date_count_when_zero(monkeypatch, capsys, tmp_path: Path) -> None:
+    # "unknown date" is only printed when at least one article has no date.
+    config = tmp_path / "feeds.toml"
+    config.write_text('[[feeds]]\nname = "A"\nurl = "https://a.example/feed"\n', encoding="utf-8")
+    fake_articles = [article(f"Older {number}", 10 + number) for number in range(1, 6)]
+    monkeypatch.setattr("cypulse.__main__.CONFIG_PATH", config)
+    monkeypatch.setattr("cypulse.__main__.fetch_feed", lambda *args, **kwargs: fake_articles)
+
+    main([], now=NOW)
+
+    out = capsys.readouterr().out
+    assert "5 articles: 0 within 7 days, 5 older hidden (showing 0 of 0)" in out
+    assert "unknown date" not in out
+
+
+def test_parse_args_rejects_negative_max_age_days(capsys) -> None:
+    # Verify that a negative --max-age-days gives a clear CLI error.
+
+    with pytest.raises(SystemExit) as exc_info:
+        main(["--max-age-days", "-1"])
+
+    assert exc_info.value.code == 2
+    captured = capsys.readouterr()
+    assert "--max-age-days must be 0 or greater" in captured.err
