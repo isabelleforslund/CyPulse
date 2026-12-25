@@ -1,5 +1,6 @@
 """Command-line entry point for CyberPulse."""
 
+import argparse
 import sys
 import tomllib
 from pathlib import Path
@@ -9,9 +10,13 @@ from cypulse.feeds import fetch_feed
 # sys: functions related to the Python runtime (stderr/stdout used here).
 # tomllib: reads TOML files such as config/feeds.toml.
 # pathlib.Path: helps with file paths.
+# argparse: parses command-line flags such as --limit.
 
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "feeds.toml"
 # Path from this directory to the config file
+
+DEFAULT_LIMIT = 5
+# Default number of articles shown per feed when --limit is not provided
 
 class ConfigError(Exception):
     """Raised when the feed configuration is missing or invalid."""
@@ -48,9 +53,34 @@ def load_feeds(path: Path) -> list[dict]:
     return feeds
     # Returns list if able to process all feeds without errors
 
-def main() -> None:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    # Reads command-line arguments (argv). None means "use real sys.argv".
+    parser = argparse.ArgumentParser(
+        prog="cypulse",
+        description="Fetch configured RSS/Atom feeds and print a short summary.",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=DEFAULT_LIMIT,
+        metavar="N",
+        help=f"max number of articles to show per feed (default: {DEFAULT_LIMIT})",
+    )
+    # --limit N controls how many articles are printed per feed.
+    # The default keeps terminal output readable for demos.
+    args = parser.parse_args(argv)
+    if args.limit < 0:
+        parser.error("--limit must be 0 or greater")
+    # Negative limits do not make sense, so we stop with a clear CLI error.
+    return args
+
+
+def main(argv: list[str] | None = None) -> None:
     """Fetch every configured feed and print a short summary."""
     # Core orchestration function
+    args = parse_args(argv)
+    # Parse CLI flags before doing any network work.
+
     try:
         feeds = load_feeds(CONFIG_PATH)
     # tries to set variable 'feeds' as output from load_feeds above
@@ -77,8 +107,14 @@ def main() -> None:
         # Throws an exception if something goes wrong
         # moves to next block
 
-        print(f"{feed['name']:<22} {len(articles):>3} articles")
-        # Prints name of feed block and number of articles in block
+        shown = articles[: args.limit]
+        # Slice the list so we only print the first N articles from the feed.
+        # args.limit is the value from --limit (or the default).
+        hidden = len(articles) - len(shown)
+        # Number of articles that exist but are not shown.
+
+        print(f"{feed['name']:<22} {len(articles):>3} articles (showing {len(shown)} of {len(articles)})")
+        # Prints feed name, total count, and how many are shown vs total.
         if not articles:
             print(f"{'':22} warning: no articles found")
             print()
@@ -86,7 +122,7 @@ def main() -> None:
         # If articles[] is empty a warning is printed
         # then moves on to the next block
 
-        for article in articles:
+        for article in shown:
             summary = article["summary"] or "(no summary)"
             # Creates variable with a summary string
             # if there's no summary it sets to default value
@@ -104,6 +140,11 @@ def main() -> None:
             # Prints the information about the article
             # Add a blank line between articles for readability
             print()
+
+        if hidden:
+            print(f"{'':22} ... {hidden} more not shown (use --limit to change)")
+            print()
+        # Tell the user how many articles were hidden so output is transparent.
 
 
 if __name__ == "__main__":
