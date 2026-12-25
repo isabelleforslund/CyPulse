@@ -1,5 +1,6 @@
 """ Tests for fetch_feed using fake entries
 """
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -52,8 +53,16 @@ def test_fetch_feed_normalizes_entries(monkeypatch) -> None:
             "published": "Mon, 01 Jan 2026",
             "summary": "A summary",
             "source": "Example",
+            "published_dt": None,
         },
-        {"title": "Untitled", "link": "", "published": "", "summary": "", "source": "Example"},
+        {
+            "title": "Untitled",
+            "link": "",
+            "published": "",
+            "summary": "",
+            "source": "Example",
+            "published_dt": None,
+        },
     ]
         # The first entry keeps its values; the second was empty -> defaults.
         # source is set to the feed name so we know where the article came from.
@@ -126,5 +135,42 @@ def test_fetch_feed_returns_entries_when_bozo_but_parseable(monkeypatch) -> None
             "published": "",
             "summary": "",
             "source": "Example",
+            "published_dt": None,
         }
     ]
+
+
+def test_fetch_feed_adds_published_dt_and_keeps_existing_fields(monkeypatch) -> None:
+    # published_parsed wins over updated_parsed, and all original fields stay intact.
+    published = datetime(2026, 12, 20, 12, 0, tzinfo=UTC).timetuple()
+    updated = datetime(2026, 12, 21, 12, 0, tzinfo=UTC).timetuple()
+    parsed = SimpleNamespace(
+        entries=[
+            {
+                "title": "Published wins",
+                "link": "https://example.com/1",
+                "published": "Sun, 20 Dec 2026 12:00:00 GMT",
+                "summary": "A summary",
+                "published_parsed": published,
+                "updated_parsed": updated,
+            },
+            {
+                "title": "Updated fallback",
+                "link": "https://example.com/2",
+                "published": "",
+                "summary": "",
+                "published_parsed": None,
+                "updated_parsed": updated,
+            },
+            {"title": "No date", "link": "", "published": "", "summary": ""},
+        ]
+    )
+    monkeypatch.setattr(feeds.feedparser, "parse", lambda *args, **kwargs: parsed)
+
+    articles = feeds.fetch_feed("https://example.com/feed", source="Example")
+
+    assert articles[0]["published_dt"] == datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
+    assert articles[0]["published"] == "Sun, 20 Dec 2026 12:00:00 GMT"
+    assert articles[0]["title"] == "Published wins"
+    assert articles[1]["published_dt"] == datetime(2026, 12, 21, 12, 0, tzinfo=UTC)
+    assert articles[2]["published_dt"] is None

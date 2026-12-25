@@ -3,6 +3,7 @@
 import argparse
 import sys
 import tomllib
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from cypulse.feeds import fetch_feed
@@ -11,12 +12,16 @@ from cypulse.feeds import fetch_feed
 # tomllib: reads TOML files such as config/feeds.toml.
 # pathlib.Path: helps with file paths.
 # argparse: parses command-line flags such as --limit.
+# datetime/timedelta/timezone: age filtering in UTC.
 
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "feeds.toml"
 # Path from this directory to the config file
 
 DEFAULT_LIMIT = 5
 # Default number of articles shown per feed when --limit is not provided
+
+DEFAULT_MAX_AGE_DAYS = 7
+# Default age window in days (0 disables the age filter)
 
 class ConfigError(Exception):
     """Raised when the feed configuration is missing or invalid."""
@@ -68,14 +73,65 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     # --limit N controls how many articles are printed per feed.
     # The default keeps terminal output readable for demos.
+    parser.add_argument(
+        "--max-age-days",
+        type=int,
+        default=DEFAULT_MAX_AGE_DAYS,
+        metavar="D",
+        help=(
+            f"only show articles from the last D days "
+            f"(default: {DEFAULT_MAX_AGE_DAYS}, 0 disables the age filter)"
+        ),
+    )
+    # --max-age-days D filters on publication time before --limit is applied.
     args = parser.parse_args(argv)
     if args.limit < 0:
         parser.error("--limit must be 0 or greater")
     # Negative limits do not make sense, so we stop with a clear CLI error.
+    if args.max_age_days < 0:
+        parser.error("--max-age-days must be 0 or greater")
+    # Negative age windows are meaningless, so we stop with a clear CLI error.
     return args
 
 
-def main(argv: list[str] | None = None) -> None:
+def filter_by_age(
+    articles: list[dict],
+    max_age_days: int,
+    now: datetime | None = None,
+) -> tuple[list[dict], int, int, int]:
+    # Age filter first: keep articles within the rolling UTC window or with
+    # an unknown date. Returns (passing, within, unknown, older_hidden).
+    if max_age_days == 0:
+        return articles, 0, 0, 0
+    # 0 means the age filter is disabled; every article passes.
+
+    if now is None:
+        now = datetime.now(UTC)
+    # "now" is injectable so tests can use a fixed UTC time.
+    cutoff = now - timedelta(days=max_age_days)
+    # Rolling window: now - N days, compared in UTC.
+
+    passing: list[dict] = []
+    within = 0
+    unknown = 0
+    for article in articles:
+        published_dt = article.get("published_dt")
+        if published_dt is None:
+            unknown += 1
+            passing.append(article)
+            # Unknown date: shown, but counted separately (not "within N days").
+            continue
+        if published_dt.tzinfo is None:
+            published_dt = published_dt.replace(tzinfo=UTC)
+        # Treat naive datetimes as UTC for a safe comparison.
+        if published_dt >= cutoff:
+            within += 1
+            passing.append(article)
+    older_hidden = len(articles) - len(passing)
+    return passing, within, unknown, older_hidden
+
+
+def main(argv: list[str] | None = None, now: datetime | None = None) -> None:
     """Fetch every configured feed and print a short summary."""
     # Core orchestration function
     args = parse_args(argv)
@@ -107,14 +163,28 @@ def main(argv: list[str] | None = None) -> None:
         # Throws an exception if something goes wrong
         # moves to next block
 
-        shown = articles[: args.limit]
-        # Slice the list so we only print the first N articles from the feed.
-        # args.limit is the value from --limit (or the default).
-        hidden = len(articles) - len(shown)
-        # Number of articles that exist but are not shown.
+        passing, within, unknown, older_hidden = filter_by_age(
+            articles, args.max_age_days, now=now
+        )
+        # Filter by age first, then apply --limit to what passed.
+        shown = passing[: args.limit]
+        # Slice the list so we only print the first N passing articles.
+        hidden = len(passing) - len(shown)
+        # Number of passing articles that exist but are not shown.
 
-        print(f"{feed['name']:<22} {len(articles):>3} articles (showing {len(shown)} of {len(articles)})")
-        # Prints feed name, total count, and how many are shown vs total.
+        if args.max_age_days == 0:
+            header = f"{feed['name']:<22} {len(articles):>3} articles (showing {len(shown)} of {len(articles)})"
+        else:
+            details = f"{within} within {args.max_age_days} days"
+            if unknown:
+                details += f", {unknown} unknown date"
+            details += f", {older_hidden} older hidden"
+            header = (
+                f"{feed['name']:<22} {len(articles):>3} articles: {details} "
+                f"(showing {len(shown)} of {len(passing)})"
+            )
+        print(header)
+        # Prints feed name, total count, age breakdown when active, and shown vs total.
         if not articles:
             print(f"{'':22} warning: no articles found")
             print()
