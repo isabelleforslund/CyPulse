@@ -20,6 +20,18 @@ def fetch_feed(url: str, source: str = "") -> list[dict]:
     # and our custom user agent.
     # The result is stored in 'parsed'; parsed.entries is used below.
 
+    status = getattr(parsed, "status", None)
+    # HTTP status if feedparser got a response (may be absent on network errors).
+    if not parsed.entries:
+        if getattr(parsed, "bozo", False):
+            reason = getattr(parsed, "bozo_exception", "unknown parse error")
+            raise RuntimeError(f"could not fetch or parse feed ({reason})")
+        # bozo + no entries = fetch/parse failed -> raise a clear error.
+        if isinstance(status, int) and status >= 400:
+            raise RuntimeError(f"could not fetch or parse feed (HTTP {status})")
+        # HTTP errors without entries are also treated as failed fetches.
+    # A valid feed that genuinely has 0 articles returns an empty list.
+
     # Iterate over each entry in parsed.entries and add
     # its information to a dict.
     # If we change parser, only this block needs to change.

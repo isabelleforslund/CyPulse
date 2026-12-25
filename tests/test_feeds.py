@@ -2,6 +2,8 @@
 """
 from types import SimpleNamespace
 
+import pytest
+
 from cypulse import feeds
 
 # SimpleNamespace is used to create a fake result similar to what
@@ -69,3 +71,60 @@ def test_fetch_feed_with_no_entries(monkeypatch) -> None:
     assert feeds.fetch_feed("https://example.com/feed") == []
     # if the feed has no articles, an empty list is returned so main can
     # report that no articles were found
+
+
+def test_fetch_feed_raises_on_bozo_without_entries(monkeypatch) -> None:
+    # If fetching/parsing fails and no entries are returned, raise a clear error.
+    monkeypatch.setattr(
+        feeds.feedparser,
+        "parse",
+        lambda *args, **kwargs: SimpleNamespace(
+            entries=[],
+            bozo=True,
+            bozo_exception=Exception("name or service not known"),
+            status=0,
+        ),
+    )
+
+    with pytest.raises(RuntimeError) as exc_info:
+        feeds.fetch_feed("https://bad.example/feed")
+
+    assert "could not fetch or parse feed" in str(exc_info.value)
+    assert "name or service not known" in str(exc_info.value)
+
+
+def test_fetch_feed_raises_on_http_error_without_entries(monkeypatch) -> None:
+    # HTTP errors without entries should also be reported as failed fetches.
+    monkeypatch.setattr(
+        feeds.feedparser,
+        "parse",
+        lambda *args, **kwargs: SimpleNamespace(entries=[], bozo=False, status=404),
+    )
+
+    with pytest.raises(RuntimeError) as exc_info:
+        feeds.fetch_feed("https://example.com/missing")
+
+    assert "HTTP 404" in str(exc_info.value)
+
+
+def test_fetch_feed_returns_entries_when_bozo_but_parseable(monkeypatch) -> None:
+    # Some feeds are slightly broken but still readable; keep their entries.
+    parsed = SimpleNamespace(
+        entries=[{"title": "Still works", "link": "", "published": "", "summary": ""}],
+        bozo=True,
+        bozo_exception=Exception("minor xml issue"),
+        status=200,
+    )
+    monkeypatch.setattr(feeds.feedparser, "parse", lambda *args, **kwargs: parsed)
+
+    articles = feeds.fetch_feed("https://example.com/feed", source="Example")
+
+    assert articles == [
+        {
+            "title": "Still works",
+            "link": "",
+            "published": "",
+            "summary": "",
+            "source": "Example",
+        }
+    ]
