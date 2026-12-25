@@ -6,7 +6,16 @@ from pathlib import Path
 
 import pytest
 
-from cypulse.__main__ import ConfigError, filter_by_age, load_feeds, main
+from cypulse.__main__ import (
+    SUMMARY_LABEL,
+    SUMMARY_WIDTH,
+    ConfigError,
+    filter_by_age,
+    format_summary,
+    load_feeds,
+    main,
+    normalize_summary,
+)
 
 # Path helps with file paths.
 # pytest runs the tests and provides pytest.raises.
@@ -263,3 +272,60 @@ def test_parse_args_rejects_negative_max_age_days(capsys) -> None:
     assert exc_info.value.code == 2
     captured = capsys.readouterr()
     assert "--max-age-days must be 0 or greater" in captured.err
+
+
+def test_normalize_summary_strips_html_entities_and_whitespace() -> None:
+    # HTML tags and entities are removed/decoded; all whitespace becomes one space.
+    html_text = (
+        '<p>Hello <a href="https://example.com?a=1&amp;b=2">world &amp; friends</a>&#39;s<br/>'
+        "news</p>\n\n   Second   line\twith  spaces  "
+    )
+
+    assert normalize_summary(html_text) == (
+        "Hello world & friends's news Second line with spaces"
+    )
+    assert normalize_summary("") == ""
+
+
+def test_format_summary_wraps_with_hanging_indent() -> None:
+    # Long summaries wrap at SUMMARY_WIDTH and continuation lines align under the text.
+    html_text = "<p>" + ("word " * 40).strip() + "</p>"
+
+    lines = format_summary(html_text).split("\n")
+
+    assert len(lines) > 1
+    assert all(len(line) <= SUMMARY_WIDTH for line in lines)
+    assert all(line.startswith(" " * len(SUMMARY_LABEL)) for line in lines[1:])
+    assert "<p>" not in lines[0]
+
+
+def test_main_prints_normalized_wrapped_summary(monkeypatch, capsys, tmp_path: Path) -> None:
+    # A fake HTML summary is cleaned and wrapped in the terminal output.
+    config = tmp_path / "feeds.toml"
+    config.write_text('[[feeds]]\nname = "A"\nurl = "https://a.example/feed"\n', encoding="utf-8")
+    fake_articles = [
+        {
+            "title": "HTML feed",
+            "link": "https://example.com/1",
+            "published": "2026-12-25",
+            "summary": "<p>First &amp; <b>second</b><br/>" + ("word " * 35).strip() + "</p>",
+            "source": "A",
+            "published_dt": None,
+        }
+    ]
+    monkeypatch.setattr("cypulse.__main__.CONFIG_PATH", config)
+    monkeypatch.setattr("cypulse.__main__.fetch_feed", lambda *args, **kwargs: fake_articles)
+
+    main(["--max-age-days", "0"])
+
+    out = capsys.readouterr().out
+    assert "<p>" not in out
+    assert "&amp;" not in out
+    assert f"{SUMMARY_LABEL}First & second" in out
+    summary_lines = [
+        line
+        for line in out.splitlines()
+        if line.startswith((SUMMARY_LABEL, " " * len(SUMMARY_LABEL)))
+    ]
+    assert len(summary_lines) > 1
+    assert all(line.startswith(" " * len(SUMMARY_LABEL)) for line in summary_lines[1:])
