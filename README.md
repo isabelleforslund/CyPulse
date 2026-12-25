@@ -82,7 +82,12 @@ feeds are still processed.
 
 ### Flags and options
 
-The CLI currently takes no flags. The following are planned (issue #8):
+- `--max-age-days D` — only show articles from the last D days, using a rolling
+  UTC window (default: `7`; `0` disables the age filter). Articles with an
+  unknown publication date are still shown and counted separately. Age filtering
+  runs before `--limit` (issue #37).
+
+The following are planned (issue #8):
 
 - `--help` — show usage, flags and examples.
 - `--version` — show the installed version.

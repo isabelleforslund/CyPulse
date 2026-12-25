@@ -1,8 +1,26 @@
 """Fetch and parse RSS/Atom feeds."""
 
+from datetime import UTC, datetime
+
 import feedparser
 
 # feedparser fetches and parses RSS/Atom feeds.
+# datetime/timezone turn feedparser's UTC struct_time into a real datetime.
+
+
+def parse_published_dt(entry: dict) -> datetime | None:
+    # Convert an entry's published/updated date to a UTC datetime, or None.
+    # feedparser's *_parsed fields are time.struct_time values in UTC.
+    for key in ("published_parsed", "updated_parsed"):
+        parsed_date = entry.get(key)
+        if parsed_date and len(parsed_date) >= 6:
+            try:
+                return datetime(*parsed_date[:6], tzinfo=UTC)
+            except (TypeError, ValueError):
+                continue
+        # Try published first, fall back to updated; skip anything unparseable.
+    return None
+    # None means the article has no usable date ("unknown date").
 
 USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
@@ -47,6 +65,7 @@ def fetch_feed(url: str, source: str = "") -> list[dict]:
                 "published": entry.get("published", ""),
                 "summary": entry.get("summary", ""),
                 "source": source,
+                "published_dt": parse_published_dt(entry),
             }
         )
         # Create a dict for each entry and append it to articles.
