@@ -2,44 +2,44 @@
 
 import feedparser
 
-# feedparser hämtar och tolkar RSS/Atom-flöden.
+# feedparser fetches and parses RSS/Atom feeds.
 
 USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 )
-# Sätter egen user agent som skickas som HTTP-header
-# vissa servrar svarar inte bra på stadardvärdet
+# Use a custom user agent in the HTTP header;
+# some servers do not respond well to the default value.
 
 def fetch_feed(url: str, source: str = "") -> list[dict]:
-# Skapar funktion som tar in en url, laddar ner en feed
-# returnerar dess poster till en dict
+# Creates a function that takes a URL, downloads a feed,
+# and returns its entries as a list of dicts.
 
     parsed = feedparser.parse(url, request_headers={"User-Agent": USER_AGENT})
-    # feedparser.parse anropas med url tll feeden
-    # skickar med vår egna user agent
-    # resultatet sparas i objektet parsed varav parsed.entries används nedan
+    # feedparser.parse is called with the feed URL
+    # and our custom user agent.
+    # The result is stored in 'parsed'; parsed.entries is used below.
 
     status = getattr(parsed, "status", None)
-    # HTTP-status om feedparser fick ett svar (kan saknas vid t.ex. nätverksfel).
+    # HTTP status if feedparser got a response (may be absent on network errors).
     if not parsed.entries:
         if getattr(parsed, "bozo", False):
             reason = getattr(parsed, "bozo_exception", "unknown parse error")
             raise RuntimeError(f"could not fetch or parse feed ({reason})")
-        # bozo + inga entries = hämtning/parsning misslyckades -> tydligt fel.
+        # bozo + no entries = fetch/parse failed -> raise a clear error.
         if isinstance(status, int) and status >= 400:
             raise RuntimeError(f"could not fetch or parse feed (HTTP {status})")
-        # HTTP-fel utan entries behandlas också som misslyckad hämtning.
-    # En giltig feed som faktiskt har 0 artiklar returnerar en tom lista.
+        # HTTP errors without entries are also treated as failed fetches.
+    # A valid feed that genuinely has 0 articles returns an empty list.
 
-    # Går igenom varje artikel i parsed.entries och lägger till
-    # information i en dict
-    # Om byta parser ändras det bara här
-    # entry.get hanterar tomma fält bättre än entry
+    # Iterate over each entry in parsed.entries and add
+    # its information to a dict.
+    # If we change parser, only this block needs to change.
+    # entry.get handles empty fields better than direct access.
     articles = []
-    # Skapar en tom lista där parsade artiklar samlas
+    # Create an empty list to collect the parsed articles
     for entry in parsed.entries:
-    # Stegar igenom parsed.entries en post i taget
+    # Step through parsed.entries one entry at a time
         articles.append(
             {
                 "title": entry.get("title", "Untitled"),
@@ -49,8 +49,8 @@ def fetch_feed(url: str, source: str = "") -> list[dict]:
                 "source": source,
             }
         )
-        # För varje entry skapas en dict och lägger till den i articles
-        # Fälten fylls mha entry.get med ett standardvärde att falla tillbaka till
+        # Create a dict for each entry and append it to articles.
+        # Fields are filled with entry.get, using a fallback default value.
 
     return articles
-    # Returnerar listan av artiklar
+    # Return the list of articles

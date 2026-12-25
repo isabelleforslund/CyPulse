@@ -1,3 +1,3 @@
-# Filen indikerar att denna mapp ska ses som ett paket
+# This file marks this directory as a Python package
 
 """CyberPulse — personal cyber intelligence and strategic monitoring."""
