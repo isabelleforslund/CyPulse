@@ -2,8 +2,10 @@
 
 import argparse
 import sys
+import textwrap
 import tomllib
 from datetime import UTC, datetime, timedelta
+from html.parser import HTMLParser
 from pathlib import Path
 
 from cypulse.feeds import fetch_feed
@@ -12,7 +14,9 @@ from cypulse.feeds import fetch_feed
 # tomllib: reads TOML files such as config/feeds.toml.
 # pathlib.Path: helps with file paths.
 # argparse: parses command-line flags such as --limit.
-# datetime/timedelta/timezone: age filtering in UTC.
+# datetime/timedelta/UTC: age filtering in UTC.
+# textwrap: wraps long summaries with a hanging indent.
+# html.parser: strips HTML tags and decodes HTML entities.
 
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "feeds.toml"
 # Path from this directory to the config file
@@ -22,6 +26,56 @@ DEFAULT_LIMIT = 5
 
 DEFAULT_MAX_AGE_DAYS = 7
 # Default age window in days (0 disables the age filter)
+
+SUMMARY_LABEL = f"{'':24} Summary: "
+# Prefix of the summary line; continuation lines align under the text.
+SUMMARY_WIDTH = 80
+# Maximum terminal width for a wrapped summary line.
+
+
+class _HTMLTextExtractor(HTMLParser):
+    # Collect only text nodes; HTMLParser converts entities by default.
+    BLOCK_TAGS = frozenset(
+        {"br", "p", "div", "li", "tr", "td", "th", "blockquote", "section", "article"}
+        | {f"h{level}" for level in range(1, 7)}
+    )
+    # Block/break tags separate words; inline tags should not split a word.
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in self.BLOCK_TAGS:
+            self.parts.append(" ")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in self.BLOCK_TAGS:
+            self.parts.append(" ")
+
+    def handle_data(self, data: str) -> None:
+        self.parts.append(data)
+
+
+def normalize_summary(html_text: str) -> str:
+    # Strip HTML tags, decode entities and collapse all whitespace to single spaces.
+    extractor = _HTMLTextExtractor()
+    extractor.feed(html_text)
+    extractor.close()
+    return " ".join("".join(extractor.parts).split())
+
+
+def format_summary(html_text: str) -> str:
+    # Wrap a normalized summary with a hanging indent aligned under "Summary: ".
+    text = normalize_summary(html_text) or "(no summary)"
+    return "\n".join(
+        textwrap.wrap(
+            text,
+            width=SUMMARY_WIDTH,
+            subsequent_indent=" " * len(SUMMARY_LABEL),
+        )
+    )
+
 
 class ConfigError(Exception):
     """Raised when the feed configuration is missing or invalid."""
@@ -193,12 +247,8 @@ def main(argv: list[str] | None = None, now: datetime | None = None) -> None:
         # then moves on to the next block
 
         for article in shown:
-            summary = article["summary"] or "(no summary)"
-            # Creates variable with a summary string
-            # if there's no summary it sets to default value
-
             link = article["link"] or "(no url)"
-            # Same as above but for URL
+            # Fallback when the feed entry has no URL.
 
             published = article["published"] or "(no published date)"
             # Same pattern for the published date
@@ -206,9 +256,9 @@ def main(argv: list[str] | None = None, now: datetime | None = None) -> None:
             print(f"{'':22} - [{article['source']}] {article['title']}")
             print(f"{'':24} URL: {link}")
             print(f"{'':24} Published: {published}")
-            print(f"{'':24} Summary: {summary}")
-            # Prints the information about the article
-            # Add a blank line between articles for readability
+            print(f"{SUMMARY_LABEL}{format_summary(article['summary'])}")
+            # Prints the article; HTML is stripped and long summaries are wrapped
+            # with a hanging indent. Add a blank line between articles.
             print()
 
         if hidden:
