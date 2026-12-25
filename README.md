@@ -82,17 +82,24 @@ feeds are still processed.
 
 ### Flags and options
 
+- `-h`, `--help` — show usage, flags and examples.
+- `--version` — show the installed version (`cypulse 0.1.0`).
+- `--limit N` — max number of articles shown per feed (default: `5`; `0` shows
+  none). Hidden articles are counted in the output (issue #11).
 - `--max-age-days D` — only show articles from the last D days, using a rolling
   UTC window (default: `7`; `0` disables the age filter). Articles with an
   unknown publication date are still shown and counted separately. Age filtering
   runs before `--limit` (issue #37).
 
-The following are planned (issue #8):
+```bash
+python -m cypulse --help
+python -m cypulse --version
+python -m cypulse --limit 3
+python -m cypulse --max-age-days 0 --limit 10
+```
 
-- `--help` — show usage, flags and examples.
-- `--version` — show the installed version.
-
-Limiting the amount of output is tracked separately (issue #11).
+Negative values for `--limit` or `--max-age-days`, and unknown flags, give a
+clear error message with exit code `2`.
 
 ### Output and reports
 

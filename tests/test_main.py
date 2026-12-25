@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from cypulse import __version__
 from cypulse.__main__ import (
     SUMMARY_LABEL,
     SUMMARY_WIDTH,
@@ -329,3 +330,35 @@ def test_main_prints_normalized_wrapped_summary(monkeypatch, capsys, tmp_path: P
     ]
     assert len(summary_lines) > 1
     assert all(line.startswith(" " * len(SUMMARY_LABEL)) for line in summary_lines[1:])
+
+
+def test_main_help_shows_usage_flags_and_examples(capsys) -> None:
+    # --help exits with code 0 and lists usage, all flags and examples.
+    with pytest.raises(SystemExit) as exc_info:
+        main(["--help"])
+
+    assert exc_info.value.code == 0
+    captured = capsys.readouterr()
+    assert "usage: cypulse" in captured.out
+    for flag in ("--help", "--version", "--limit", "--max-age-days"):
+        assert flag in captured.out
+    assert "examples:" in captured.out
+    assert "python -m cypulse --limit 3" in captured.out
+
+
+def test_main_version_prints_version(capsys) -> None:
+    # --version exits with code 0 and prints the package version.
+    with pytest.raises(SystemExit) as exc_info:
+        main(["--version"])
+
+    assert exc_info.value.code == 0
+    assert capsys.readouterr().out.strip() == f"cypulse {__version__}"
+
+
+def test_main_rejects_unknown_flag(capsys) -> None:
+    # Unknown flags give a clear argparse error and exit code 2.
+    with pytest.raises(SystemExit) as exc_info:
+        main(["--does-not-exist"])
+
+    assert exc_info.value.code == 2
+    assert "unrecognized arguments: --does-not-exist" in capsys.readouterr().err
