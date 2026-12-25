@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from html.parser import HTMLParser
 from pathlib import Path
 
+from cypulse import __version__
 from cypulse.feeds import fetch_feed
 
 # sys: functions related to the Python runtime (stderr/stdout used here).
@@ -117,7 +118,21 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="cypulse",
         description="Fetch configured RSS/Atom feeds and print a short summary.",
+        epilog=(
+            "examples:\n"
+            "  python -m cypulse\n"
+            "  python -m cypulse --limit 3\n"
+            "  python -m cypulse --max-age-days 0 --limit 10\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"cypulse {__version__}",
+        help="show version and exit",
+    )
+    # --version is handled by argparse and exits with code 0.
     parser.add_argument(
         "--limit",
         type=int,
