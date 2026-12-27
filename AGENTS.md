@@ -14,7 +14,7 @@ CyPulse är ett litet Python-verktyg som läser RSS/Atom-flöden och sammanstäl
 - Ta **en uppgift i taget** och koppla PR:en till sin issue med `Closes #...`.
 - Håll diffen liten. Inga stora refaktoreringar eller nya features utanför planen.
 - AI-agenten föreslår och implementerar; **Isabelle granskar och bestämmer** (human-in-the-loop).
-- Innan PR: kör `pytest`, `ruff` och en manuell körning (se Verifiering nedan) och redovisa resultatet i PR-beskrivningen.
+- Innan PR: följ `@pr-verification` (alla PR:er) och `@security-review` (vid ändringar i config, nätverk, filskrivning eller extern feed-data) i `skills/`, och redovisa resultatet med `.github/pull_request_template.md` under `## Skills tillämpade` och `## Verifiering`.
 - Dokumentation skrivs på svenska och kommentarer skrivs på engelska.
 - Ändra inte issue-rubriker, labels, milestones eller GitHub-strukturen utan att Isabelle har sagt ja.
 
