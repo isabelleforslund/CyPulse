@@ -193,3 +193,20 @@ Pull requests trigger the workflow `.github/workflows/security-checks.yml`
 Each check runs as its own job and fails (red) on findings. Run history
 (passed/failed) is visible in the repository under **GitHub → Actions →
 Security checks** and on each pull request's **Checks** tab.
+
+## Agent skills
+
+Two reusable agent skills live in `skills/` and are invoked manually in the
+terminal (user-invoked, so they are only loaded on demand):
+
+| Skill | Invoke | What it does |
+|---|---|---|
+| `skills/pr-verification/SKILL.md` | `@pr-verification` | Runs pytest, ruff and a manual `python -m cypulse`; checks the issue's acceptance criteria, `AGENTS.md`, `Closes #...`, `--help`/README sync and AI attribution. |
+| `skills/security-review/SKILL.md` | `@security-review` | Reviews the diff against the guardrails in `AGENTS.md`, checks validation of config/feed data and error messages, and verifies the three GitHub Actions security checks. |
+
+Every PR uses `.github/pull_request_template.md`, which has fixed sections for
+**Skills tillämpade** and **Verifiering**. When a skill is applied, record its
+name and the exact commands/results (for example:
+`pr-verification: pytest 31 passed, ruff clean, manual run OK`;
+`security-review: no shell=True/eval/exec, http(s) validation, CI 3/3 green`).
+Isabelle reviews and decides every merge (human-in-the-loop).
