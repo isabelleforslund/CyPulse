@@ -1,5 +1,9 @@
 """Fetch and parse RSS/Atom feeds."""
 
+import http.client
+import ssl
+import urllib.error
+import urllib.request
 from datetime import UTC, datetime
 from urllib.parse import urlsplit
 
@@ -8,9 +12,15 @@ import feedparser
 # feedparser fetches and parses RSS/Atom feeds.
 # datetime/timezone turn feedparser's UTC struct_time into a real datetime.
 # urllib.parse.urlsplit checks the URL scheme and host without fetching.
+# http.client/ssl/urllib.request configure timeouts, TLS and redirects.
 
 ALLOWED_SCHEMES = frozenset({"http", "https"})
 # Only web schemes are allowed for feed URLs (no file://, ftp://, etc.).
+
+REQUEST_TIMEOUT = 10
+# Seconds before a connection or read is aborted (no hanging runs).
+MAX_REDIRECTS = 5
+# Cap on redirects per feed fetch (urllib's default is 10).
 
 
 def validate_feed_url(url: str) -> None:
@@ -22,6 +32,40 @@ def validate_feed_url(url: str) -> None:
         raise ValueError("invalid feed URL") from None
     if parts.scheme.lower() not in ALLOWED_SCHEMES or not parts.netloc:
         raise ValueError("feed URL must use http:// or https:// with a host")
+
+
+class _TimeoutHTTPHandler(urllib.request.HTTPHandler):
+    # Applies REQUEST_TIMEOUT to plain HTTP requests before opening them.
+    def http_open(self, req):
+        req.timeout = REQUEST_TIMEOUT
+        return self.do_open(http.client.HTTPConnection, req)
+
+
+class _TimeoutHTTPSHandler(urllib.request.HTTPSHandler):
+    # Applies REQUEST_TIMEOUT and enforces TLS verification with hostname check.
+    def https_open(self, req):
+        req.timeout = REQUEST_TIMEOUT
+        context = ssl.create_default_context()
+        return self.do_open(http.client.HTTPSConnection, req, context=context)
+
+
+class _LimitedRedirectHandler(urllib.request.HTTPRedirectHandler):
+    # Lower urllib's redirect cap and refuse redirects outside http(s).
+    max_redirections = MAX_REDIRECTS
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        try:
+            validate_feed_url(newurl)
+        except ValueError:
+            raise urllib.error.HTTPError(
+                req.full_url, code, "redirect to unsupported URL scheme", headers, fp
+            ) from None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def safe_handlers() -> list:
+    # Handler list passed to feedparser.parse (feedparser builds an opener from these).
+    return [_TimeoutHTTPHandler(), _TimeoutHTTPSHandler(), _LimitedRedirectHandler()]
 
 
 def parse_published_dt(entry: dict) -> datetime | None:
@@ -52,9 +96,13 @@ def fetch_feed(url: str, source: str = "") -> list[dict]:
     validate_feed_url(url)
     # Validate the scheme before handing the URL to feedparser.
 
-    parsed = feedparser.parse(url, request_headers={"User-Agent": USER_AGENT})
-    # feedparser.parse is called with the feed URL
-    # and our custom user agent.
+    parsed = feedparser.parse(
+        url,
+        request_headers={"User-Agent": USER_AGENT},
+        handlers=safe_handlers(),
+    )
+    # feedparser.parse is called with the feed URL, our custom user agent,
+    # and handlers that enforce timeout, TLS verification and redirect limits.
     # The result is stored in 'parsed'; parsed.entries is used below.
 
     status = getattr(parsed, "status", None)

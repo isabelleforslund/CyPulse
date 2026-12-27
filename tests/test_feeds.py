@@ -1,5 +1,9 @@
 """ Tests for fetch_feed using fake entries
 """
+import http.client
+import ssl
+import urllib.error
+import urllib.request
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
@@ -30,7 +34,7 @@ def test_fetch_feed_normalizes_entries(monkeypatch) -> None:
     # one with all fields filled in and one empty.
     # Missing fields should be set to default values.
 
-    def fake_parse(url, request_headers=None):
+    def fake_parse(url, request_headers=None, handlers=None):
     # Custom function that replaces feedparser.parse
 
         assert url == "https://example.com/feed"
@@ -185,3 +189,84 @@ def test_fetch_feed_rejects_invalid_url_scheme(monkeypatch) -> None:
 
     with pytest.raises(ValueError, match="http:// or https://"):
         feeds.fetch_feed("file:///etc/passwd")
+
+
+def test_fetch_feed_passes_safe_handlers(monkeypatch) -> None:
+    # fetch_feed configures timeout/TLS/redirect handlers on every parse call.
+    captured = {}
+
+    def fake_parse(url, request_headers=None, handlers=None):
+        captured["headers"] = request_headers
+        captured["handlers"] = handlers
+        return SimpleNamespace(entries=[])
+
+    monkeypatch.setattr(feeds.feedparser, "parse", fake_parse)
+
+    assert feeds.fetch_feed("https://example.com/feed") == []
+
+    assert captured["headers"]["User-Agent"] == feeds.USER_AGENT
+    assert [type(handler) for handler in captured["handlers"]] == [
+        feeds._TimeoutHTTPHandler,
+        feeds._TimeoutHTTPSHandler,
+        feeds._LimitedRedirectHandler,
+    ]
+    assert feeds.REQUEST_TIMEOUT > 0
+
+
+def test_timeout_handlers_set_timeout_and_tls_verification(monkeypatch) -> None:
+    # HTTPS uses a default SSLContext (certificate + hostname verification).
+    captured = {}
+
+    def fake_do_open(handler, connection_class, req, **kwargs):
+        captured["timeout"] = req.timeout
+        captured["connection_class"] = connection_class
+        captured.update(kwargs)
+        return "fake response"
+
+    monkeypatch.setattr(feeds.urllib.request.AbstractHTTPHandler, "do_open", fake_do_open)
+
+    http_req = urllib.request.Request("http://example.com/feed")
+    assert feeds._TimeoutHTTPHandler().http_open(http_req) == "fake response"
+    assert captured["timeout"] == feeds.REQUEST_TIMEOUT
+    assert captured["connection_class"] is http.client.HTTPConnection
+
+    https_req = urllib.request.Request("https://example.com/feed")
+    assert feeds._TimeoutHTTPSHandler().https_open(https_req) == "fake response"
+    assert captured["timeout"] == feeds.REQUEST_TIMEOUT
+    assert captured["connection_class"] is http.client.HTTPSConnection
+    context = captured["context"]
+    assert isinstance(context, ssl.SSLContext)
+    assert context.verify_mode == ssl.CERT_REQUIRED
+    assert context.check_hostname is True
+
+
+def test_limited_redirect_handler_caps_and_rejects_bad_scheme() -> None:
+    # Redirects are capped at MAX_REDIRECTS and cannot escape http(s).
+    handler = feeds._LimitedRedirectHandler()
+    req = urllib.request.Request("https://example.com/feed")
+
+    assert handler.max_redirections == feeds.MAX_REDIRECTS
+    with pytest.raises(urllib.error.HTTPError):
+        handler.redirect_request(req, None, 302, "Found", {}, "file:///etc/passwd")
+
+    redirected = handler.redirect_request(req, None, 302, "Found", {}, "https://example.com/next")
+    assert redirected.full_url == "https://example.com/next"
+
+
+def test_fetch_feed_reports_timeout_clearly(monkeypatch) -> None:
+    # A timeout becomes a clear feed error instead of a crash.
+    monkeypatch.setattr(
+        feeds.feedparser,
+        "parse",
+        lambda *args, **kwargs: SimpleNamespace(
+            entries=[],
+            bozo=True,
+            bozo_exception=TimeoutError("timed out"),
+            status=0,
+        ),
+    )
+
+    with pytest.raises(RuntimeError) as exc_info:
+        feeds.fetch_feed("https://example.com/feed")
+
+    assert "could not fetch or parse feed (timed out)" in str(exc_info.value)
