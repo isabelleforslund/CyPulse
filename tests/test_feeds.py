@@ -174,3 +174,14 @@ def test_fetch_feed_adds_published_dt_and_keeps_existing_fields(monkeypatch) -> 
     assert articles[0]["title"] == "Published wins"
     assert articles[1]["published_dt"] == datetime(2026, 12, 21, 12, 0, tzinfo=UTC)
     assert articles[2]["published_dt"] is None
+
+
+def test_fetch_feed_rejects_invalid_url_scheme(monkeypatch) -> None:
+    # fetch_feed validates the scheme itself before calling feedparser.
+    def fail_parse(*args, **kwargs):
+        raise AssertionError("feedparser.parse must not be called for invalid URLs")
+
+    monkeypatch.setattr(feeds.feedparser, "parse", fail_parse)
+
+    with pytest.raises(ValueError, match="http:// or https://"):
+        feeds.fetch_feed("file:///etc/passwd")

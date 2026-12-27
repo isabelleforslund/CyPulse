@@ -76,9 +76,10 @@ python -m cypulse
 ```
 
 Sources are read from `config/feeds.toml`; each `[[feeds]]` entry needs a
-`name` and a `url`. A missing or invalid configuration prints an error and exits
-with code `1`. If a single feed fails, the error is printed and the remaining
-feeds are still processed.
+`name` and a `url` using `http://` or `https://` with a host. A missing or
+invalid configuration (including unsupported URL schemes such as `file://`)
+prints an error to stderr and exits with code `1`. If a single feed fails, the
+error is printed and the remaining feeds are still processed.
 
 ### Flags and options
 

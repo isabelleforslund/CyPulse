@@ -362,3 +362,28 @@ def test_main_rejects_unknown_flag(capsys) -> None:
 
     assert exc_info.value.code == 2
     assert "unrecognized arguments: --does-not-exist" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "bad_url",
+    ["file:///etc/passwd", "ftp://example.com/feed", "example.com/feed", "https://"],
+)
+def test_load_feeds_rejects_invalid_url_scheme(tmp_path: Path, bad_url: str) -> None:
+    # Only http(s) URLs with a host are accepted in the config.
+    path = write_config(tmp_path, f'[[feeds]]\nname = "A"\nurl = "{bad_url}"\n')
+
+    with pytest.raises(ConfigError, match=r"invalid URL for feed 'A'"):
+        load_feeds(path)
+
+
+def test_main_exits_on_invalid_url_scheme(monkeypatch, capsys, tmp_path: Path) -> None:
+    # Invalid config URLs give a clear stderr message and exit code 1.
+    config = tmp_path / "feeds.toml"
+    config.write_text('[[feeds]]\nname = "A"\nurl = "file:///etc/passwd"\n', encoding="utf-8")
+    monkeypatch.setattr("cypulse.__main__.CONFIG_PATH", config)
+
+    with pytest.raises(SystemExit) as exc_info:
+        main([])
+
+    assert exc_info.value.code == 1
+    assert "invalid URL for feed 'A'" in capsys.readouterr().err
