@@ -81,6 +81,10 @@ invalid configuration (including unsupported URL schemes such as `file://`)
 prints an error to stderr and exits with code `1`. If a single feed fails, the
 error is printed and the remaining feeds are still processed.
 
+Feeds are fetched with a 10-second timeout, TLS certificate verification and a
+limit of 5 redirects. Timeouts and network errors are reported per feed without
+crashing the run.
+
 ### Flags and options
 
 - `-h`, `--help` — show usage, flags and examples.
