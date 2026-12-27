@@ -1,11 +1,27 @@
 """Fetch and parse RSS/Atom feeds."""
 
 from datetime import UTC, datetime
+from urllib.parse import urlsplit
 
 import feedparser
 
 # feedparser fetches and parses RSS/Atom feeds.
 # datetime/timezone turn feedparser's UTC struct_time into a real datetime.
+# urllib.parse.urlsplit checks the URL scheme and host without fetching.
+
+ALLOWED_SCHEMES = frozenset({"http", "https"})
+# Only web schemes are allowed for feed URLs (no file://, ftp://, etc.).
+
+
+def validate_feed_url(url: str) -> None:
+    # Reject anything that is not a valid http(s) URL with a host.
+    # The URL itself is not included in the error to avoid leaking credentials.
+    try:
+        parts = urlsplit(url)
+    except (TypeError, ValueError):
+        raise ValueError("invalid feed URL") from None
+    if parts.scheme.lower() not in ALLOWED_SCHEMES or not parts.netloc:
+        raise ValueError("feed URL must use http:// or https:// with a host")
 
 
 def parse_published_dt(entry: dict) -> datetime | None:
@@ -32,6 +48,9 @@ USER_AGENT = (
 def fetch_feed(url: str, source: str = "") -> list[dict]:
 # Creates a function that takes a URL, downloads a feed,
 # and returns its entries as a list of dicts.
+
+    validate_feed_url(url)
+    # Validate the scheme before handing the URL to feedparser.
 
     parsed = feedparser.parse(url, request_headers={"User-Agent": USER_AGENT})
     # feedparser.parse is called with the feed URL

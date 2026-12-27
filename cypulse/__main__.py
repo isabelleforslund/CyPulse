@@ -9,7 +9,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 from cypulse import __version__
-from cypulse.feeds import fetch_feed
+from cypulse.feeds import fetch_feed, validate_feed_url
 
 # sys: functions related to the Python runtime (stderr/stdout used here).
 # tomllib: reads TOML files such as config/feeds.toml.
@@ -110,6 +110,11 @@ def load_feeds(path: Path) -> list[dict]:
             raise ConfigError(f"feed is missing 'name' or 'url': {feed}")
         # throws an error if a name or url key is missing
         # lets user know which block it happens in
+        try:
+            validate_feed_url(feed["url"])
+        except ValueError as error:
+            raise ConfigError(f"invalid URL for feed '{feed['name']}': {error}") from None
+        # Only http(s) URLs are accepted; the raw URL is kept out of the message.
     return feeds
     # Returns list if able to process all feeds without errors
 
