@@ -22,6 +22,9 @@ reviews and decides the merge.
    exit code, and error messages do not echo raw URLs or secrets.
    Completion criterion: no untrusted value reaches execution, a file path,
    or a log line without validation/normalization.
+   Note: `validate_feed_url()` keeps raw URLs out of config errors, but
+   `fetch_feed()` currently prints `bozo_exception` as-is; check whether that
+   exception text can contain a URL with credentials and flag it if so.
 3. Check the PR's CI run in **Checks**: `Dependency audit (pip-audit)`,
    `SAST (Bandit)` and `Secret scan (Gitleaks)`.
    Completion criterion: all three jobs are green, or findings are fixed
