@@ -44,21 +44,13 @@ Check with:
   ```
   (Use `python3` if your system uses that name.)
 
-> Note for Linux-users: The `venv` module is included with standard Python installs. 
-> On some Linux distributions you may need to install it separately using the following command
->```bash
-> sudo apt install python3-venv
->```
-> 
 #### Windows
 
 Check with:
 ```powershell
 py --version
 ```
-> Note: `venv` is included with the standard Python installer from python.org (and with the Microsoft Store version), so no separate installation is needed. If `python -m venv .venv` is not available, reinstall
-> Python and keep the default standard-library features selected.
-> 
+
 ### 2. Create the virtual environment
 
 From the repository root, create a local `.venv/` directory (gitignored, not included in the repository):
@@ -68,11 +60,18 @@ From the repository root, create a local `.venv/` directory (gitignored, not inc
 ```bash
 python -m venv .venv
 ```
+>Note for Linux-users: The `venv` module is included with standard Python installs. On some Linux distributions you may need to install it separately using the following command
+>```bash
+> sudo apt install python3-venv
+>```
+
 #### Windows
 
 ```powershell
 python -m venv .venv
 ```
+> Note: `venv` is included with the standard Python installer from python.org (and with the Microsoft Store version), so no separate installation is needed. If `python -m venv .venv` is not available, reinstall Python and keep the default standard-library features selected.
+
 ### 3. Activate the virtual environment and install dependencies
 
 #### Linux & macOS
