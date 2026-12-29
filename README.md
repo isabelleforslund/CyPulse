@@ -13,6 +13,8 @@ The feed is currently focused on sources reporting on the bigger picture (system
 geopolitics, and organizational security)rather than low-level technical
 detail.
 
+![Example terminal run of CyPulse](run.png)
+
 ## Status
 
 The project is in early development with few options to personalize the generated briefing.

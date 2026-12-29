@@ -26,10 +26,10 @@ The briefing should be:
 - **Traceable:** every item points back to its source, title, URL, and publication time
 - **Focused:** signal over noise, with recurring themes and connections brought to the front
 
-Contributing to CyberPulse should be:
-- **Safe:** configuration is validated, feed failures are contained, no secrets
+Contributing CyberPulse should be done:
+- **Safely:** configuration is validated, feed failures are contained, no secrets
   are logged, and generated files are written only to an intended directory
-- **Incremental:** each iteration is runnable and documented before the next one.
+- **Incrementally:** each iteration is runnable and documented before the next one.
 
 ## Intended audience
 
