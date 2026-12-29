@@ -111,6 +111,26 @@ Install dependencies:
 ```powershell
 pip install -r requirements.txt
 ```
+
+### Environment verification and exit codes
+
+CyberPulse checks what it needs at runtime ("when needed"):
+
+- **Python version:** startup checks for Python 3.11+ (required by `tomllib` and
+  `datetime.UTC`). Older versions print `error: CyPulse requires Python 3.11+
+  (tomllib)` to stderr and exit with code `1`, instead of a traceback.
+- **Dependencies:** `requirements.txt` pins the versions to install in `.venv`.
+  There is no OS-specific code, so no separate OS check is needed; setup works
+  the same on Linux, macOS and Windows.
+- **Paths and input:** the config path is derived from `__file__`, so the script
+  works from any working directory. Missing/invalid TOML, missing `[[feeds]]`
+  or `name`/`url`, and non-http(s) feed URLs produce a clear `ConfigError`
+  message on stderr and exit code `1`.
+
+Exit codes: `0` = success (a single failing feed is reported and the remaining
+feeds still run), `1` = configuration/environment error, `2` = invalid CLI
+arguments. `--help` and `--version` exit with `0`.
+
 ## Usage
 
 Fetch all configured feeds and print a short summary per source:
