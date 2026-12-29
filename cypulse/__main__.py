@@ -1,7 +1,20 @@
 """Command-line entry point for CyberPulse."""
 
-import argparse
 import sys
+
+
+# Check the Python version before importing 3.11+ stdlib features (tomllib, UTC).
+def check_python_version(version: tuple[int, ...] | None = None) -> None:
+    # Fail early with a clear message instead of a ModuleNotFoundError traceback.
+    current = version if version is not None else sys.version_info
+    if current < (3, 11):
+        print("error: CyPulse requires Python 3.11+ (tomllib)", file=sys.stderr)
+        raise SystemExit(1)
+
+
+check_python_version()
+
+import argparse
 import textwrap
 import tomllib
 from datetime import UTC, datetime, timedelta

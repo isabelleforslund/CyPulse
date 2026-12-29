@@ -11,6 +11,7 @@ from cypulse.__main__ import (
     SUMMARY_LABEL,
     SUMMARY_WIDTH,
     ConfigError,
+    check_python_version,
     filter_by_age,
     format_summary,
     load_feeds,
@@ -387,3 +388,18 @@ def test_main_exits_on_invalid_url_scheme(monkeypatch, capsys, tmp_path: Path) -
 
     assert exc_info.value.code == 1
     assert "invalid URL for feed 'A'" in capsys.readouterr().err
+
+
+def test_check_python_version_rejects_older_python(capsys) -> None:
+    # Python < 3.11 lacks tomllib and datetime.UTC; fail with a clear error.
+    with pytest.raises(SystemExit) as exc_info:
+        check_python_version((3, 10))
+
+    assert exc_info.value.code == 1
+    assert "CyPulse requires Python 3.11+" in capsys.readouterr().err
+
+
+def test_check_python_version_accepts_supported_versions() -> None:
+    # The minimum and newer versions pass without raising.
+    check_python_version((3, 11))
+    check_python_version((3, 14))
