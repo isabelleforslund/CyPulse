@@ -86,6 +86,17 @@ def test_fetch_feed_with_no_entries(monkeypatch) -> None:
     # report that no articles were found
 
 
+def test_fetch_feed_with_no_entries_and_none_status(monkeypatch) -> None:
+    # A missing/None HTTP status must not be treated as an HTTP error.
+    monkeypatch.setattr(
+        feeds.feedparser,
+        "parse",
+        lambda *args, **kwargs: SimpleNamespace(entries=[], bozo=False, status=None),
+    )
+
+    assert feeds.fetch_feed("https://example.com/feed") == []
+
+
 def test_fetch_feed_raises_on_bozo_without_entries(monkeypatch) -> None:
     # If fetching/parsing fails and no entries are returned, raise a clear error.
     monkeypatch.setattr(

@@ -41,7 +41,11 @@ DEFAULT_LIMIT = 5
 DEFAULT_MAX_AGE_DAYS = 7
 # Default age window in days (0 disables the age filter)
 
-SUMMARY_LABEL = f"{'':24} Summary: "
+FEED_INDENT = " " * 22
+# Indentation for per-feed warnings and article lines.
+DETAIL_INDENT = " " * 24
+# Indentation for URL and Published lines.
+SUMMARY_LABEL = f"{DETAIL_INDENT} Summary: "
 # Prefix of the summary line; continuation lines align under the text.
 SUMMARY_WIDTH = 80
 # Maximum terminal width for a wrapped summary line.
@@ -273,7 +277,7 @@ def main(argv: list[str] | None = None, now: datetime | None = None) -> None:
         print(header)
         # Prints feed name, total count, age breakdown when active, and shown vs total.
         if not articles:
-            print(f"{'':22} warning: no articles found")
+            print(f"{FEED_INDENT} warning: no articles found")
             print()
             continue
         # If articles[] is empty a warning is printed
@@ -286,16 +290,16 @@ def main(argv: list[str] | None = None, now: datetime | None = None) -> None:
             published = article["published"] or "(no published date)"
             # Same pattern for the published date
 
-            print(f"{'':22} - [{article['source']}] {article['title']}")
-            print(f"{'':24} URL: {link}")
-            print(f"{'':24} Published: {published}")
+            print(f"{FEED_INDENT} - [{article['source']}] {article['title']}")
+            print(f"{DETAIL_INDENT} URL: {link}")
+            print(f"{DETAIL_INDENT} Published: {published}")
             print(f"{SUMMARY_LABEL}{format_summary(article['summary'])}")
             # Prints the article; HTML is stripped and long summaries are wrapped
             # with a hanging indent. Add a blank line between articles.
             print()
 
         if hidden:
-            print(f"{'':22} ... {hidden} more not shown (use --limit to change)")
+            print(f"{FEED_INDENT} ... {hidden} more not shown (use --limit to change)")
             print()
         # Tell the user how many articles were hidden so output is transparent.
 
